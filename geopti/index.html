@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GoldenEye 007 Optimized - libdragon build</title>
+  <style>
+    :root {
+      --ink: #f2f2f2;
+      --check-a: rgba(0, 0, 0, 0.82);
+      --check-b: rgba(0, 0, 0, 0.55);
+    }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #000;
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    /* the picture, full screen */
+    .bg {
+      position: fixed;
+      inset: 0;
+      background: url("back.webp") center / cover no-repeat;
+    }
+
+    /* a checkerboard over the picture, which obscures it */
+    .checker {
+      position: fixed;
+      inset: 0;
+      background-color: var(--check-b);
+      background-image:
+        conic-gradient(var(--check-a) 25%, transparent 0 50%, var(--check-a) 0 75%, transparent 0);
+      background-size: 2px 2px;
+    }
+
+    /* the text: vertically centred, on the left */
+    .content {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      box-sizing: border-box;
+      padding: 0 8vw;
+      max-width: 640px;
+    }
+
+    h1 {
+      margin: 0 0 0.4em;
+      font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+      font-weight: 700;
+      text-shadow: 0 2px 8px #000;
+    }
+
+    p {
+      margin: 0 0 1em;
+      line-height: 1.5;
+      font-size: clamp(1rem, 2vw, 1.15rem);
+      text-shadow: 0 1px 6px #000;
+    }
+
+    h2 {
+      margin: 1.2em 0 0.3em;
+      font-size: 1.1rem;
+      text-shadow: 0 1px 6px #000;
+    }
+
+    ul {
+      margin: 0.2em 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      margin: 0 0 0.6em;
+    }
+
+    .changes li {
+      list-style: disc;
+      margin-left: 1.2em;
+      margin-bottom: 0.3em;
+      text-shadow: 0 1px 6px #000;
+    }
+
+    a {
+      color: #fff;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid #fff;
+      padding: 0.35em 0.7em;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    a:hover, a:focus {
+      background: #fff;
+      color: #000;
+    }
+
+    .small {
+      font-size: 0.9rem;
+      opacity: 0.85;
+    }
+
+    /* phones: keep the text readable and inside the screen */
+    @media (max-width: 600px) {
+      .content { padding: 0 6vw; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <div class="checker" aria-hidden="true"></div>
+
+  <main class="content">
+    <h1>GoldenEye 007 Optimized</h1>
+    <p>
+      This patch turns your original ROM into the optimized build. You must use a legally obtained NTSC US ROM of
+      GoldenEye 007, in <code>.z64</code> format.
+    </p>
+    <ul>
+      <li><a href="ge007-gcc-libdragon-us-e4b73fc5-Os.xdelta" download>Download the xdelta patch</a></li>
+      <li><a href="https://hack64.net/tools/patcher.php" target="_blank" rel="noopener">Online xdelta patcher (hack64.net)</a></li>
+    </ul>
+    <h2>Improvements</h2>
+    <ul class="changes">
+      <li>libdragon SDK port of GE</li>
+      <li>Uses the modern F3DEX3 microcode for graphics</li>
+      <li>Smoother framerate</li>
+      <li>Less lag and more responsive game</li>
+      <li>Dynamic illumination from light sources</li>
+      <li>Hold the L button on the game's legal screen to enable the game's original debug menu</li>
+    </ul>
+    <p class="small">
+      The patched ROM needs the Expansion Pak.
+    </p>
+  </main>
+</body>
+</html>
