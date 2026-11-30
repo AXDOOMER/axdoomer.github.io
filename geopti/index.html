@@ -7,60 +7,75 @@
   <style>
     :root {
       --ink: #f2f2f2;
-      --check-a: rgba(0, 0, 0, 0.82);
-      --check-b: rgba(0, 0, 0, 0.55);
+      --overlay: rgba(0, 0, 0, 0.58);
     }
 
     html, body {
       margin: 0;
-      height: 100%;
+      min-height: 100%;
       background: #000;
       color: var(--ink);
       font-family: system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
     }
 
-    /* the picture, full screen */
     .bg {
       position: fixed;
       inset: 0;
       background: url("back.webp") center / cover no-repeat;
     }
 
-    /* a checkerboard over the picture, which obscures it */
-    .checker {
+    .overlay {
       position: fixed;
       inset: 0;
-      background-color: var(--check-b);
-      background-image:
-        conic-gradient(var(--check-a) 25%, transparent 0 50%, var(--check-a) 0 75%, transparent 0);
-      background-size: 2px 2px;
+      background: var(--overlay);
     }
 
-    /* the text: vertically centred, on the left */
-    .content {
+    .layout {
       position: relative;
       z-index: 1;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: flex-start;
+      min-height: 100vh;
       box-sizing: border-box;
-      padding: 0 8vw;
-      max-width: 640px;
+      padding: 3rem 7vw;
+      display: grid;
+      grid-template-columns: minmax(320px, 440px) minmax(320px, 1fr);
+      column-gap: clamp(2rem, 5vw, 5rem);
+      align-items: center;
+    }
+
+    .left-col {
+      max-width: 440px;
+    }
+
+    .video-area {
+      width: 100%;
+      max-width: 720px;
+      justify-self: end;
+    }
+
+    /* Plain video: letterboxed/pillarboxed as encoded, native controls and fullscreen */
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.85);
+      box-sizing: border-box;
     }
 
     h1 {
       margin: 0 0 0.4em;
-      font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+      font-size: clamp(2rem, 3.6vw, 2.8rem);
       font-weight: 700;
+      line-height: 1.1;
       text-shadow: 0 2px 8px #000;
     }
 
     p {
       margin: 0 0 1em;
       line-height: 1.5;
-      font-size: clamp(1rem, 2vw, 1.15rem);
+      font-size: clamp(1rem, 1.3vw, 1.12rem);
       text-shadow: 0 1px 6px #000;
     }
 
@@ -104,40 +119,102 @@
     .small {
       font-size: 0.9rem;
       opacity: 0.85;
+      margin-top: 1em;
+      margin-bottom: 0;
     }
 
-    /* phones: keep the text readable and inside the screen */
-    @media (max-width: 600px) {
-      .content { padding: 0 6vw; }
+    /* vertical / mobile screens: place video right below the title */
+    @media (max-width: 900px), (max-aspect-ratio: 1/1) {
+      .layout {
+        grid-template-columns: 1fr;
+        row-gap: 1.25rem;
+        padding: 2rem 6vw;
+        align-content: start;
+      }
+
+      .left-col {
+        display: contents;
+      }
+
+      .title-area {
+        order: 1;
+      }
+
+      .video-area {
+        order: 2;
+        max-width: 100%;
+        justify-self: stretch;
+      }
+
+      .details-area {
+        order: 3;
+      }
+
+      h1 {
+        margin-bottom: 0;
+        font-size: clamp(1.75rem, 6vw, 2.4rem);
+      }
     }
   </style>
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
-  <div class="checker" aria-hidden="true"></div>
+  <div class="overlay" aria-hidden="true"></div>
 
-  <main class="content">
-    <h1>GoldenEye 007 Optimized</h1>
-    <p>
-      This patch turns your original ROM into the optimized build. You must use a legally obtained NTSC US ROM of
-      GoldenEye 007, in <code>.z64</code> format.
-    </p>
-    <ul>
-      <li><a href="ge007-gcc-libdragon-us-e4b73fc5-Os.xdelta" download>Download the xdelta patch</a></li>
-      <li><a href="https://hack64.net/tools/patcher.php" target="_blank" rel="noopener">Online xdelta patcher (hack64.net)</a></li>
-    </ul>
-    <h2>Improvements</h2>
-    <ul class="changes">
-      <li>libdragon SDK port of GE</li>
-      <li>Uses the modern F3DEX3 microcode for graphics</li>
-      <li>Smoother framerate</li>
-      <li>Less lag and more responsive game</li>
-      <li>Dynamic illumination from light sources</li>
-      <li>Hold the L button on the game's legal screen to enable the game's original debug menu</li>
-    </ul>
-    <p class="small">
-      The patched ROM needs the Expansion Pak.
-    </p>
+  <main class="layout">
+    <div class="left-col">
+      <div class="title-area">
+        <h1>GoldenEye 007 Optimized</h1>
+      </div>
+
+      <div class="details-area">
+        <p>
+          This patch turns your original ROM into the optimized build. You must use a legally obtained NTSC US ROM of
+          GoldenEye 007, in <code>.z64</code> format.
+        </p>
+        <ul>
+          <li><a href="ge007-gcc-libdragon-us-e4b73fc5-Os.xdelta" download>Download the xdelta patch</a></li>
+          <li><a href="https://hack64.net/tools/patcher.php" target="_blank" rel="noopener">Online xdelta patcher (hack64.net)</a></li>
+        </ul>
+        <h2>Improvements</h2>
+        <ul class="changes">
+          <li>libdragon SDK port of GE</li>
+          <li>Uses the modern F3DEX3 microcode for graphics</li>
+          <li>Smoother framerate</li>
+          <li>Less lag and more responsive game</li>
+          <li>Dynamic illumination from light sources</li>
+          <li>Hold the L button on the game's legal screen to enable the game's original debug menu</li>
+        </ul>
+        <p class="small">
+          The patched ROM needs the Expansion Pak.
+        </p>
+      </div>
+    </div>
+
+    <div class="video-area">
+      <video id="trailer" src="trailer.mp4" autoplay loop controls playsinline></video>
+    </div>
   </main>
+
+  <script>
+    const video = document.getElementById('trailer');
+    video.volume = 0.5;
+
+    // Try to autoplay with sound; if the browser blocks it, play muted and unmute on first interaction
+    video.play().catch(() => {
+      video.muted = true;
+      video.play();
+
+      const unmuteOnInteract = () => {
+        video.muted = false;
+        video.volume = 0.5;
+        document.removeEventListener('click', unmuteOnInteract);
+        document.removeEventListener('keydown', unmuteOnInteract);
+      };
+
+      document.addEventListener('click', unmuteOnInteract);
+      document.addEventListener('keydown', unmuteOnInteract);
+    });
+  </script>
 </body>
 </html>
