@@ -1,0 +1,134 @@
+#waterwolf-shortcut {
+  left: auto;
+  right: 10px;
+}
+@media (max-width: 760px), (max-height: 540px) {
+  #waterwolf-shortcut {
+    right: 3px;
+    top: calc(var(--bar) + 12px + min(93px, (100dvh - 60px)/5) * 2 + 10px);
+  }
+}
+@media (max-height: 360px) {
+  #waterwolf-shortcut {
+    top: calc(var(--bar) + 10px);
+    right: 97px;
+  }
+}
+#waterwolf .navigation {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-top: 1px solid white;
+  padding: 4px 1px;
+}
+#waterwolf .navigation input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 7px;
+  font: 14px Arial;
+}
+#waterwolf .navigation button {
+  font: bold 20px Arial;
+  min-width: 30px;
+  height: 27px;
+  color: #133f88;
+}
+#waterwolf .navigation .visit {
+  font-size: 14px;
+}
+#waterwolf .navigation button:disabled {
+  color: #858585;
+  text-shadow: 1px 1px white;
+  cursor: default;
+}
+#waterwolf .navigation button:enabled:hover {
+  box-shadow: var(--out);
+}
+#waterwolf .navigation button:active {
+  box-shadow: var(--in);
+}
+#waterwolf .wolf-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.wolf-page iframe,
+.wolf-page article {
+  width: 100%;
+  border: 0;
+  min-width: 0;
+}
+.wolf-page article {
+  overflow: auto;
+  padding: 14px clamp(16px, 4vw, 44px) 36px;
+  user-select: text;
+  line-height: 1.55;
+  font-family: Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.wolf-page pre,
+.wolf-page code {
+  white-space: pre-wrap;
+  font-size: 13px;
+  background: #f0f3f7;
+}
+.wolf-page pre {
+  padding: 12px;
+}
+.wolf-page img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+}
+.wolf-page blockquote {
+  border-left: 3px solid #6592af;
+  margin-left: 0;
+  padding-left: 12px;
+}
+.wolf-page table {
+  border-collapse: collapse;
+}
+.wolf-page td,
+.wolf-page th {
+  padding: 4px 8px;
+  border: 1px solid #888;
+}
+#waterwolf .status a {
+  padding: 4px;
+  white-space: nowrap;
+}
+.wolf-home {
+  background: linear-gradient(#c0e5f7, #fff 170px);
+  color: #173857;
+}
+.wolf-home h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: bold italic 36px Georgia;
+  color: #0b3972;
+  text-shadow: 2px 2px white;
+}
+.wolf-home h1 img {
+  width: 64px;
+}
+.wolf-home h2 {
+  font: bold 18px Georgia;
+  border-bottom: 2px solid #85a7c9;
+  padding-bottom: 6px;
+  margin: 25px 0 8px;
+}
+.wolf-home nav > * {
+  display: flex;
+  align-items: baseline;
+  text-align: left;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  color: #143eaa;
+  text-decoration: underline;
+}
+.wolf-home small {
+  color: #59687a;
+}
