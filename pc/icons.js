@@ -155,6 +155,20 @@ makeIcon('paint', (b, l, p) => {
   b('#224499', 10, 20, 3);
   b('#65d4ff', 11, 19);
 });
+makeIcon('help', (b) => {
+  b(ink, 4, 3, 24, 27);
+  b(white, 5, 4, 22, 25);
+  b(gray, 6, 28, 21);
+  b('#000080', 5, 4, 21, 22);
+  b('#1555b5', 7, 5, 18, 20);
+  b('#71baff', 7, 5, 1, 20);
+  const mark = [' ### ', '#   #', '    #', '   # ', '  #  ', '     ', '  #  '];
+  mark.forEach((row, y) => {
+    [...row].forEach((c, x) => {
+      if (c === '#') b(white, 12 + x * 2, 8 + y * 2, 2, 2);
+    });
+  });
+});
 makeIcon('about', (b) => {
   // Beveled ID badge with a metal clip and a small portrait.
   b(ink, 1, 6, 30, 22);

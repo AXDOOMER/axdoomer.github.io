@@ -46,8 +46,10 @@ function explorer(id) {
   win.refresh = () => {
     list.replaceChildren();
     if (id === 'computer') {
-      for (const app of ['drive', 'docs', 'display', 'note', 'paint', 'waterwolf', 'verdun', 'tide', 'doom', 'bin']) {
-        button(names[app], () => launch(app), list).prepend(icon(app));
+      for (const app of Object.keys(names)) {
+        if (app === 'computer') continue;
+        const [label, open, image] = appItem(app);
+        button(label, open, list).prepend(icon(image));
       }
     } else {
       for (const [name, file] of files) {

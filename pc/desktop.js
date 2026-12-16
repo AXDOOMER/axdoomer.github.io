@@ -5,18 +5,18 @@ const desktop = $('#desktop'),
   tasks = $('#tasks');
 const names = {
   computer: 'My Computer',
+  drive: 'Floppy (A:/)',
   docs: 'My Documents',
-  about: 'About me',
+  display: 'Display Properties',
   note: 'Notepad',
   paint: 'Paint',
   waterwolf: 'Waterwolf',
   verdun: 'Verdun: All out war',
   tide: 'poker.gbc',
   doom: 'Chocolate Doom',
-  bin: 'Recycle Bin',
-  drive: 'Floppy (A:/)',
-  display: 'Display Properties',
+  about: 'About me',
   help: 'Help',
+  bin: 'Recycle Bin',
 };
 const windows = new Map();
 const wallpapers = {
