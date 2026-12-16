@@ -10,7 +10,10 @@ artwork, scripts, and audio from Dynamix and Sierra are separate from the engine
 Open index.html directly or serve the desktop over HTTP or HTTPS. In Settings, choose Screen saver, Johnny Castaway,
 then Preview. The player loads assets.js on demand. It uses a
 640 × 480 canvas, local time for lighting and holidays, and the browser's local
-storage for the 11-day story cycle. The desktop mute setting and the browser's
+storage for the 11-day story cycle. The title plays on the first launch only.
+While the desktop stays open, dismissing the saver pauses the story. A reload
+or a change of date or island lighting starts a fresh sequence for the current
+story day. The desktop mute setting and the browser's
 audio playback permissions apply.
 
 No build step is needed to serve this copy. Keep this directory, including the

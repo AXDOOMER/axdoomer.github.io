@@ -191,14 +191,25 @@ static void storyCalculateIslandFromScene(struct TStoryScene *scene)
 }
 
 
-void storyPlay()
+static int introActive;
+
+int storyInIntro(void)
+{
+    return introActive;
+}
+
+void storyPlay(int showIntro)
 {
     uint16 wantedFlags   = 0;
     uint16 unwantedFlags = 0;
 
 
     adsInit();
-    adsPlayIntro();
+    if (showIntro) {
+        introActive = 1;
+        adsPlayIntro();
+        introActive = 0;
+    }
 
     while (1) {
 

@@ -106,7 +106,7 @@ function verdunBattle(sound, record = () => {}) {
         if (rat.ranged) {
           const speed = 2.6 / Math.max(d, 0.01);
           game.shots.push({ x: rat.x, y: rat.y, vx: dx * speed, vy: dy * speed, life: 3 });
-          sound(520, 110, 0.19);
+          sound(520, 110, 0.19, 'enemy-shot');
         } else if (d < 1.18 && clear(rat, player)) hit(20);
       }
       if (rat.attack >= 1.32) {
@@ -193,7 +193,7 @@ function verdunBattle(sound, record = () => {}) {
     if (game.recoil || game.result) return;
     if (Math.hypot(screenX - 320, screenY - 200) < 15) screenY = undefined;
     game.recoil = 0.26;
-    sound(340, 68, 0.15);
+    sound(340, 68, 0.15, 'player-shot');
     const rat = game.rats
       .filter((r) => {
         const p = r.projection;
@@ -226,7 +226,7 @@ function verdunBattle(sound, record = () => {}) {
     });
     game.effects.push({ x: rat.x, y: rat.y, life: 0.52, text: ['POW!', 'SPLAT!', 'BONK!'][game.kills % 3] });
     game.rats.splice(game.rats.indexOf(rat), 1);
-    sound(820, 1500, 0.14);
+    sound(820, 1500, 0.14, 'scream');
   };
   return game;
 }
@@ -457,30 +457,39 @@ function verdunView(canvas, game, best = () => 0) {
       );
   }
   function title(mode) {
-    ctx.clearRect(0, 0, w, h);
+    const shade = ctx.createLinearGradient(0, 0, 640, 120);
+    shade.addColorStop(0, '#10150bfa');
+    shade.addColorStop(0.55, '#1b2314d9');
+    shade.addColorStop(1, '#171d1177');
+    box(0, 0, w, h, shade);
+    recruit(503, 358, 290, { stride: 0.1, rise: 1, ranged: true, attack: 0 });
     ctx.save();
-    ctx.translate(31, 47);
+    ctx.translate(38, 54);
     ctx.rotate(-0.048);
     label('★   ★   ★', 8, 3, 21, gold);
-    label('VERDUN', -3, 85, 68, cream, 'left', 'Arial Black, sans-serif');
+    label('VERDUN', -3, 85, 77, cream, 'left', 'Arial Black, sans-serif');
     box(2, 98, 286, 45, '#ae271d');
     label('ALL OUT WAR', 16, 131, 31, cream, 'left', 'sans-serif');
     ctx.restore();
-    const captions = { options: 'OPTIONS', pause: 'PAUSED', victory: 'VICTORY!', defeat: 'OUT-RATTED!' };
-    if (mode === 'title' || mode === 'options') label('HIGH SCORE  ' + best(), 37, 218, 17, gold);
-    else {
-      label(captions[mode], 37, 209, 20, gold);
-      label(game.score + ' PTS    BEST ' + best(), 37, 231, 15);
-    }
+    const captions = {
+      title: 'Defend the cheese in 3 waves.',
+      options: 'Options',
+      pause: 'Paused',
+      victory: 'Victory! The cheese is safe.',
+      defeat: 'You’ve been out-ratted!',
+    };
+    label('HIGH SCORE  ' + best(), 616, 32, 16, gold, 'right');
+    label(captions[mode], 42, 235, 18, gold);
+    if (mode === 'title') label('Shoot the rats before they strike.', 42, 261, 16);
+    else if (mode !== 'options') label('Wave ' + game.wave + ' of 3    •    ' + game.score + ' PTS', 42, 261, 16);
     box(0, 365, w, 35, '#10120ff2');
     label('WASD move   ← → turn   Click or Space fire   Esc pause', 320, 388, 16, cream, 'center');
   }
   return (mode) => {
     const dx = Math.cos(player.angle),
       dy = Math.sin(player.angle);
-    output.clearRect(0, 0, w, h);
+    render(w, h, player.x, player.y, dx, dy);
     if (mode === 'play') {
-      render(w, h, player.x, player.y, dx, dy);
       actors(dx, dy);
       hud(dx, dy);
     } else title(mode);
@@ -530,8 +539,26 @@ function verdun() {
   const keys = new Set();
   let game, draw, mode, last, animation;
   const events = new AbortController();
-  function sound(from, to, duration) {
-    if (!prefs.sound || !window.AudioContext) return;
+  const audition = new URLSearchParams(location.search).get('verdunAudio') === 'gbc';
+  const clips = new Map();
+  function silence() {
+    for (const clip of clips.values()) clip.pause();
+  }
+  $('#sound').addEventListener('click', silence, { signal: events.signal });
+  function sound(from, to, duration, effect) {
+    if (!prefs.sound) return;
+    if (audition && effect) {
+      if (effect === 'scream') effect += '-' + (1 + Math.floor(Math.random() * 8));
+      if (!clips.has(effect)) clips.set(effect, new Audio('verdun-audio/' + effect + '.wav'));
+      const clip = clips.get(effect);
+      clip.volume = effect.startsWith('scream') ? 0.25 : 0.35;
+      clip.currentTime = 0;
+      clip.play().catch((error) => {
+        if (mode === 'play' && win.isConnected && error.name !== 'AbortError') sound(from, to, duration);
+      });
+      return;
+    }
+    if (!window.AudioContext) return;
     const audio = (chime.audio ??= new AudioContext());
     const osc = audio.createOscillator(),
       gain = audio.createGain();
@@ -545,7 +572,9 @@ function verdun() {
     osc.stop(audio.currentTime + duration);
   }
   function reset() {
-    game = verdunBattle(sound, record);
+    game = verdunBattle((...args) => {
+      if (mode) sound(...args);
+    }, record);
     game.blood = blood;
     draw = verdunView(canvas, game, () => high);
   }
@@ -562,8 +591,9 @@ function verdun() {
       last = performance.now();
       animation = requestAnimationFrame(tick);
     } else {
+      silence();
       deploy.textContent = {
-        title: 'New Game',
+        title: 'Play',
         options: 'Blood: ' + (blood ? 'On' : 'Off'),
         pause: 'Resume',
         victory: 'Play Again',
@@ -665,6 +695,7 @@ function verdun() {
   document.addEventListener('visibilitychange', suspend, { signal: events.signal });
   win.cleanup = () => {
     cancelAnimationFrame(animation);
+    silence();
     events.abort();
   };
   reset();

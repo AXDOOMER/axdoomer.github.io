@@ -802,6 +802,9 @@ function paint(doc) {
 
 // Open the sample once on larger screens. Reopening Paint starts a blank drawing.
 // Browsers restrict pixel access to local images when opened via file://.
-if (innerWidth >= 850 && innerHeight >= 580 && location.protocol !== 'file:') {
+if (new URLSearchParams(location.search).get('verdunAudio') === 'gbc') {
+  // The title screen draws the rat just once, after its texture has loaded.
+  window.addEventListener('load', () => launch('verdun'), { once: true });
+} else if (innerWidth >= 850 && innerHeight >= 580 && location.protocol !== 'file:') {
   paint({ name: 'Meadow.png', data: 'meadow.webp' });
 }

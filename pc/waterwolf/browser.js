@@ -10,7 +10,7 @@ const wolfBookmarks = [
     'https://arctiq.com/blog/simplify-your-github-emu-migration-with-arctiqs-migrator-the-missing-piece-to-a-seamless-transition',
   ],
   ['Cyberattack Arms Race', 'https://arctiq.com/blog/cyberattack-arms-race'],
-  ['YouTube • XRlSzEn8IM4', 'https://www.youtube.com/watch?v=XRlSzEn8IM4'],
+  ['GoldenEye 007 on Real N64 • Dynamic Lighting', 'https://www.youtube.com/watch?v=XRlSzEn8IM4'],
 ];
 
 let wolfDocs;

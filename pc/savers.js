@@ -1,4 +1,19 @@
 'use strict';
+// Preview and idle launches share the same history. Keep a session copy
+// when storage is blocked so dismissing a saver still changes the next run.
+const saverHistory = new Map();
+function previousRun(key) {
+  return saverHistory.get(key) ?? read(key, null);
+}
+function rememberRun(key, value) {
+  saverHistory.set(key, value);
+  try {
+    localStorage.setItem('pc.' + key, JSON.stringify(value));
+  } catch {
+    // A storage restriction shouldn't interrupt a screen saver.
+  }
+}
+
 const savers = {
   '3D Maze': maze,
   '3D Pipes': pipes,

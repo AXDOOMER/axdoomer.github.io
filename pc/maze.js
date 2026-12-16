@@ -34,10 +34,10 @@ function mazeTextures() {
 }
 
 // Carve connected passages, favoring a perpendicular exit at each junction.
-function mazeMap(dirs) {
+function mazeMap(dirs, startX = 1, startY = 1) {
   const cells = Array.from({ length: 27 }, () => Array(27).fill(1));
-  const stack = [[1, 1, 0]];
-  cells[1][1] = 0;
+  const stack = [[startX, startY, 0]];
+  cells[startY][startX] = 0;
   while (stack.length) {
     const [x, y, axis] = stack.at(-1);
     const free = dirs.filter(([u, v]) => cells[y + v * 2]?.[x + u * 2]);
@@ -136,31 +136,57 @@ function mazeRenderer(width, height, grid) {
   return { scene, ctx, side, focal, clipSprite, render };
 }
 
+// A new map can still look identical at the entrance. Pick a different
+// combination of corridor length and visible exits from the last launch.
+function mazeEntrance(grid) {
+  const previous = previousRun('mazeEntrance');
+  const choices = [];
+  for (let y = 1; y < grid.length - 1; y++) {
+    for (let x = 1; x < grid[y].length - 1; x++) {
+      if (grid[y][x]) continue;
+      mazeDirections.forEach(([dx, dy], heading) => {
+        let view = '';
+        for (let i = x + dx, j = y + dy; !grid[j][i]; i += dx, j += dy) {
+          // Each digit records the two side walls in one cell ahead.
+          view += grid[j - dx][i + dy] + 2 * grid[j + dx][i - dy];
+        }
+        if (view && view !== previous) choices.push({ x, y, heading, view });
+      });
+    }
+  }
+  const entrance = choices[Math.floor(Math.random() * choices.length)];
+  rememberRun('mazeEntrance', entrance.view);
+  return entrance;
+}
+
 function maze(canvas) {
   const width = (canvas.width = Math.min(640, Math.round((800 * innerWidth) / innerHeight)));
   const height = (canvas.height = Math.round((width * innerHeight) / innerWidth));
   const output = canvas.getContext('2d');
   const dirs = mazeDirections;
-  const grid = mazeMap(dirs);
+  const oddCell = () => 1 + 2 * Math.floor(Math.random() * 13);
+  const grid = mazeMap(dirs, oddCell(), oddCell());
+  const entrance = mazeEntrance(grid);
   const { scene, ctx, side, focal, clipSprite, render } = mazeRenderer(width, height, grid);
-  let x = 1.5,
-    y = 1.5,
-    heading = grid[1][2] ? 1 : 0;
+  let x = entrance.x + 0.5,
+    y = entrance.y + 0.5,
+    heading = entrance.heading;
   let step = 0,
     elapsed = 0,
     roll = 0,
     inverted = false;
   const route = [];
-  let flipAt = 6,
-    ratAt = 2;
+  let flipAt = 5 + Math.floor(Math.random() * 5),
+    ratAt = 1 + Math.floor(Math.random() * 3);
   function plan() {
     while (route.length < 7) {
       const last = route.at(-1) ?? { x, y, dir: heading, index: 0 };
-      const exits = [-1, 1, 0].filter((turn) => {
+      const turns = Math.random() < 0.5 ? [-1, 1, 0] : [1, -1, 0];
+      const exits = turns.filter((turn) => {
         const [u, v] = dirs[(last.dir + turn + 4) % 4];
         return !grid[Math.floor(last.y) + v][Math.floor(last.x) + u];
       });
-      const turn = exits[0] ?? 2;
+      const turn = last.index === 0 ? 0 : (exits[0] ?? 2);
       const dir = (last.dir + turn + 4) % 4;
       const [u, v] = dirs[dir],
         index = last.index + 1;
@@ -177,7 +203,6 @@ function maze(canvas) {
     }
   }
   plan();
-  route[0].turn = 0;
   function walk(dt) {
     const next = route[0];
     if (roll) {

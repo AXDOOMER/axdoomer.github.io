@@ -802,31 +802,27 @@ textarea.sunken {
   cursor: crosshair;
   outline: none;
 }
-#verdun .cover {
-  background: #101c26 url(verdun.jpg) center / cover;
-}
 #verdun .cover canvas {
   cursor: default;
 }
 #verdun .game-menu {
   position: absolute;
-  left: 5.6%;
-  top: 60%;
-  display: grid;
-  width: 32%;
-  gap: 1.4cqw;
+  left: 6.5%;
+  bottom: 14%;
+  display: flex;
+  gap: 2cqw;
 }
 #verdun .game-menu button {
   text-transform: uppercase;
-  font: bold 2.9cqw monospace;
+  font: bold 3cqw monospace;
   color: #fff4d0;
   text-align: left;
   border: 0.32cqw solid #a49765;
   background: #20271eef;
   box-shadow: 0 0.45cqw #100f0c;
-  padding: 1.05cqw 2cqw;
+  padding: 1.6cqw 3cqw;
 }
-#verdun .game-menu button::before {
+#verdun .deploy::before {
   content: '▶ ';
   font-size: 2.2cqw;
 }
@@ -835,6 +831,7 @@ textarea.sunken {
   background: #ffd656;
   border-color: #fff0a4;
   color: #191d12;
+  box-shadow: 0 0.6cqw #8d521d, 0.5cqw 1cqw #1118;
 }
 #verdun .controls {
   display: flex;

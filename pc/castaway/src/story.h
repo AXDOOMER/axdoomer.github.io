@@ -21,5 +21,6 @@
  *
  */
 
-void storyPlay();
+int storyInIntro(void);
+void storyPlay(int showIntro);
 

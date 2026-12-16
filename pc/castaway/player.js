@@ -1,7 +1,7 @@
 // Browser adapter for Johnny Reborn (GPL-3.0-or-later). See LICENSE and src/.
 'use strict';
 
-function castawayEngine(module, archives, { seed, day, date, sound }) {
+function castawayEngine(module, archives, { seed, day, date, showIntro }) {
   let delay, pixels;
   // Binaryen Asyncify suspends the original story loop at each frame. The next
   // call resumes at the same point without blocking input or sleeping a thread.
@@ -38,8 +38,9 @@ function castawayEngine(module, archives, { seed, day, date, sound }) {
       return 0;
     },
   };
-  const wasm = new WebAssembly.Instance(module, { env: { sound, frame }, wasi_snapshot_preview1: wasi })
-    .exports;
+  const player = { nextFrame, sound: null, intro: showIntro };
+  const env = { frame, sound: (id) => player.sound?.(id) };
+  const wasm = new WebAssembly.Instance(module, { env, wasi_snapshot_preview1: wasi }).exports;
   wasm._initialize();
   const stack = wasm.malloc(65536);
   new Uint32Array(wasm.memory.buffer, stack, 2).set([stack + 8, stack + 65536]);
@@ -48,17 +49,19 @@ function castawayEngine(module, archives, { seed, day, date, sound }) {
     new Uint8Array(wasm.memory.buffer, address, file.byteLength).set(new Uint8Array(file));
   });
   wasm.setup(seed, day, date.getHours(), (date.getMonth() + 1) * 100 + date.getDate());
-  return function nextFrame() {
+  function nextFrame() {
     if (pixels) wasm.asyncify_start_rewind(stack);
-    wasm.storyPlay();
+    wasm.storyPlay(showIntro);
     wasm.asyncify_stop_unwind();
+    player.intro = Boolean(wasm.storyInIntro());
     return { delay, rgba: new Uint8ClampedArray(wasm.memory.buffer, pixels, 640 * 480 * 4) };
-  };
+  }
+  return player;
 }
 
-// Load only when this saver is selected. Share the compiled engine and immutable
-// files between previews, but release the whole running instance on dismissal.
-let castawayAssets;
+// Only the suspended interpreter survives dismissal. It owns no audio nodes
+// or canvas, and expires when the local date or island lighting changes.
+let castawayAssets, pausedCastaway;
 async function loadCastaway() {
   // Classic scripts also work when the desktop is opened directly from disk.
   const assets = await new Promise((resolve, reject) => {
@@ -109,7 +112,9 @@ function castaway(canvas, audio) {
   let samples,
     source,
     stopped = false,
-    next,
+    player,
+    failure,
+    firstLaunch,
     remaining = 0;
   function sound(id) {
     const clip = samples?.get(id || 25);
@@ -135,38 +140,59 @@ function castaway(canvas, audio) {
       if (stopped) return;
       const date = new Date();
       const today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
-      let day = 1;
-      try {
-        const key = 'pc.johnnyStart';
-        const start = Number(localStorage.getItem(key)) || today;
-        if (start === today) localStorage.setItem(key, String(start));
-        day = 1 + (Math.max(0, today - start) % 11);
-      } catch {
-        /* Private browsing can disable storage. */
+      const start = previousRun('johnnyStart');
+      firstLaunch = !start;
+      const day = 1 + (Math.max(0, today - (start || today)) % 11);
+      const night = [0, 7].includes(date.getHours() % 8);
+      if (pausedCastaway?.today === today && pausedCastaway.night === night) {
+        player = pausedCastaway;
+      } else {
+        player = castawayEngine(engine, archives, {
+          seed: Math.random() * 0x100000000,
+          day,
+          date,
+          showIntro: firstLaunch,
+        });
+        player.today = today;
+        player.night = night;
       }
-      next = castawayEngine(engine, archives, { seed: Math.random() * 0x100000000, day, date, sound });
+      pausedCastaway = null;
+      player.sound = sound;
     })
     .catch((error) => {
       castawayAssets = null;
-      if (!stopped)
-        next = () => {
-          throw error;
-        };
+      failure = error;
     });
 
   function draw(dt) {
-    if (!next) return;
+    if (failure) throw failure;
+    if (!player) return;
     remaining -= dt * 1000;
     if (remaining > 0) return;
-    const { rgba, delay } = next();
-    ctx.putImageData(new ImageData(rgba, 640, 480), 0, 0);
-    remaining = Math.max(-20, remaining + delay);
+    try {
+      const { rgba, delay } = player.nextFrame();
+      ctx.putImageData(new ImageData(rgba, 640, 480), 0, 0);
+      if (firstLaunch) {
+        rememberRun('johnnyStart', player.today);
+        firstLaunch = false;
+      }
+      remaining = Math.max(-20, remaining + delay);
+    } catch (error) {
+      // Never resume a failed interpreter.
+      player = null;
+      throw error;
+    }
   }
   draw.dispose = () => {
     stopped = true;
     source?.stop();
     canvas.style.objectFit = '';
-    next = null;
+    if (player) {
+      player.sound = null;
+      // Dismissing the title should go directly to the story next time.
+      if (!player.intro) pausedCastaway = player;
+      player = null;
+    }
   };
   return draw;
 }

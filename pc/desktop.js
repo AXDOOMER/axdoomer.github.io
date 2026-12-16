@@ -163,6 +163,7 @@ function activate(win) {
 }
 function hideWindow(win, close = false) {
   if (close && win.canClose && !win.canClose()) return;
+  if (close) rememberWindow(win);
   win.hidden = true;
   if (close) {
     windows.delete(win.id);
@@ -180,6 +181,27 @@ function place(win, x, y) {
   win.style.left = Math.max(0, Math.min(innerWidth - win.offsetWidth, x)) + 'px';
   win.style.top = Math.max(barHeight(), Math.min(innerHeight - win.offsetHeight, y)) + 'px';
 }
+const windowLayouts = new Map();
+function rememberWindow(win) {
+  // Maximizing overrides the normal bounds in CSS, leaving the inline values intact.
+  const maximized = win.classList.contains('max');
+  const layout = {
+    x: parseFloat(win.style.left),
+    y: parseFloat(win.style.top),
+    width: parseFloat(win.style.width),
+    height: parseFloat(win.style.height),
+    maximized,
+  };
+  windowLayouts.set(win.id, layout);
+  try {
+    localStorage.setItem('pc.window.' + win.id, JSON.stringify(layout));
+  } catch {
+    // The in-memory layout still works when browser storage is blocked.
+  }
+}
+window.addEventListener('pagehide', () => {
+  for (const win of windows.values()) rememberWindow(win);
+});
 function addResizeHandles(win) {
   for (const edge of ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se']) {
     const handle = document.createElement('div');
@@ -215,11 +237,13 @@ function addResizeHandles(win) {
   }
 }
 function createWindow(id, width, height) {
+  const saved = windowLayouts.get(id) ?? read('window.' + id, null);
+  const layout = saved && [saved.x, saved.y, saved.width, saved.height].every(Number.isFinite) ? saved : null;
   const win = document.createElement('section');
   win.id = id;
   win.className = 'window';
-  win.style.width = width + 'px';
-  win.style.height = height + 'px';
+  win.style.width = (layout?.width ?? width) + 'px';
+  win.style.height = (layout?.height ?? height) + 'px';
   win.innerHTML = '<div class="title"><strong></strong></div>';
   const title = $('.title', win);
   title.prepend(icon(icons[id] ? id : 'computer'));
@@ -264,9 +288,10 @@ function createWindow(id, width, height) {
   const offset = ((windows.size - 1) % 3) * 22;
   place(
     win,
-    Math.round((innerWidth - win.offsetWidth) / 2) + offset,
-    Math.round((innerHeight + barHeight() - win.offsetHeight) / 2) + offset,
+    layout?.x ?? Math.round((innerWidth - win.offsetWidth) / 2) + offset,
+    layout?.y ?? Math.round((innerHeight + barHeight() - win.offsetHeight) / 2) + offset,
   );
+  if (layout?.maximized) maximize();
   return win;
 }
 function launch(id, option) {
