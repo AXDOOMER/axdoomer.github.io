@@ -10,6 +10,8 @@ const names = {
   paint: 'Paint',
   waterwolf: 'Waterwolf',
   verdun: 'Verdun: All out war',
+  tide: 'poker.gbc',
+  doom: 'Chocolate Doom',
   bin: 'Recycle Bin',
   drive: 'Floppy (A:/)',
   display: 'Display Properties',
@@ -311,6 +313,12 @@ function launch(id, option) {
     case 'verdun':
       verdun();
       break;
+    case 'tide':
+      playTide();
+      break;
+    case 'doom':
+      chocolateDoom();
+      break;
     case 'paint':
       paint(option);
       break;
@@ -338,13 +346,16 @@ for (const [i, id] of [
   'drive',
   'verdun',
   'waterwolf',
+  'tide',
+  'doom',
   'bin',
 ].entries()) {
   const el = button(names[id], () => launch(id), desktop, 'shortcut');
   el.prepend(icon(id));
   if (id === 'drive') el.id = 'floppy';
-  el.style.setProperty('--order', id === 'verdun' ? 1 : id === 'waterwolf' ? 2 : i);
-  if (id === 'verdun' || id === 'waterwolf') el.id = id + '-shortcut';
+  const right = ['bin', 'verdun', 'waterwolf', 'tide', 'doom'].indexOf(id);
+  el.style.setProperty('--order', right < 0 ? i : right);
+  if (right > 0) el.id = id + '-shortcut';
 }
 const displayMenu = [
   ['Change wallpaper…', () => launch('display', 0), 'display'],
@@ -379,6 +390,8 @@ bindMenu($('#start'), [
   appItem('paint'),
   appItem('waterwolf'),
   appItem('verdun'),
+  appItem('tide'),
+  appItem('doom'),
   null,
   appItem('docs'),
   appItem('computer'),
@@ -409,6 +422,7 @@ bindMenu($('#view'), [
   ],
 ]);
 bindMenu($('#help-menu'), [
+  ['About me', () => launch('waterwolf', 'about.html'), 'waterwolf'],
   ['Desktop Help', () => launch('help'), 'computer'],
   ['Johnny Castaway', () => launch('waterwolf', 'castaway/README.md'), 'waterwolf'],
   ['License', () => launch('waterwolf', 'castaway/LICENSE'), 'waterwolf'],

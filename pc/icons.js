@@ -28,6 +28,7 @@ const ink = '#171626',
   light = '#dcdcdc';
 function icon(name) {
   const el = new Image();
+  el.dataset.icon = name;
   el.src = icons[name];
   el.draggable = false;
   el.alt = '';
@@ -154,8 +155,9 @@ makeIcon('paint', (b, l, p) => {
   b('#224499', 10, 20, 3);
   b('#65d4ff', 11, 19);
 });
-makeIcon('bin', (b, l) => {
-  for (let j = 0; j < 25; j++) {
+function drawBin(b, full) {
+  const rim = full ? 5 : 0;
+  for (let j = rim; j < 25; j++) {
     const x = 3 + Math.floor(j / 5);
     b(ink, x, j + 5, 32 - 2 * x);
     if (j < 24) {
@@ -164,11 +166,34 @@ makeIcon('bin', (b, l) => {
       b(white, x + 2, j + 5, 2);
     }
   }
-  b(ink, 6, 3, 20, 7);
-  b(ink, 2, 5, 28, 4);
-  b(white, 4, 5, 24, 4);
-  b('#778890', 6, 4, 20, 4);
-  b(ink, 8, 5, 16, 2);
+  b(ink, 6, 3 + rim, 20, 7);
+  b(ink, 2, 5 + rim, 28, 4);
+  b(white, 4, 5 + rim, 24, 4);
+  b('#778890', 6, 4 + rim, 20, 4);
+  b(ink, 8, 5 + rim, 16, 2);
+  if (full) {
+    // Crumpled balls of paper, clipped by the front lip of the bin.
+    const paper = [
+      '   ## ###  ',
+      '  #ww#wgw# ',
+      ' #wwwgwww# ',
+      '#wggwwwwgw#',
+      '#wwwggwgsw#',
+      ' #wgwsgwww#',
+      '#wsgwwggg# ',
+      ' #gwwwgss# ',
+      '  #ggss##  ',
+      '   ####    ',
+    ];
+    const colors = { '#': ink, w: white, g: '#c9d5df', s: '#8291a6' };
+    for (const [x, y, mirror] of [[10, 0, false], [4, 4, true], [18, 3, false], [11, 6, true]]) {
+      for (let j = 0; j < paper.length && y + j < 12; j++) {
+        [...paper[j]].forEach((c, i) => {
+          if (colors[c]) b(colors[c], x + (mirror ? 10 - i : i), y + j);
+        });
+      }
+    }
+  }
   const rows = [
     '    ###   #',
     '   ##  ### ',
@@ -182,11 +207,14 @@ makeIcon('bin', (b, l) => {
   ];
   rows.forEach((row, y) =>
     [...row].forEach((c, x) => {
-      if (c === '#') b('#008050', 10 + x, 13 + y);
+      if (c === '#') b('#008050', 10 + x, (full ? 16 : 13) + y);
     }),
   );
   b(gray, 9, 28, 14);
-});
+}
+makeIcon('binEmpty', (b) => drawBin(b, false));
+makeIcon('binFull', (b) => drawBin(b, true));
+icons.bin = icons.binEmpty;
 makeIcon('display', (b, l) => {
   b(ink, 8, 26, 16, 3);
   b(gray, 9, 26, 14, 2);
@@ -299,4 +327,65 @@ makeIcon('waterwolf', (b, l, p) => {
   p('#6ae7ff', 1, 16, 8, 24, 16, 27, 23, 24, 28, 19, 31, 13, 29, 24, 24, 29, 14, 31, 6, 27);
   l(white, 2, 18, 9, 25);
   l(white, 19, 27, 26, 23);
+});
+makeIcon('tide', (b, l, p) => {
+  // A heart behind the ace of spades.
+  const red = '#c51429';
+  p(ink, 1, 6, 17, 1, 24, 22, 8, 28);
+  p(white, 2, 7, 16, 2, 23, 21, 9, 27);
+  const heart = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
+  for (let y = 0; y < heart.length; y++) {
+    const offset = Math.floor(y / 3);
+    for (let x = 0; x < 7; x++) if (heart[y][x] === '1') b(red, 4 + x + offset, 9 + y - Math.floor(x / 3));
+  }
+  b(ink, 12, 6, 17, 24);
+  b(ink, 11, 7, 19, 22);
+  b(white, 12, 7, 17, 22);
+  b('#c6c5ce', 28, 8, 1, 21);
+  b('#c6c5ce', 13, 28, 15);
+  for (const [x, y, d] of [[13, 9, 1], [27, 26, -1]]) {
+    for (let i = 1; i <= 4; i++) {
+      b(ink, x, y + i * d);
+      b(ink, x + 2 * d, y + i * d);
+    }
+    b(ink, x + d, y);
+    b(ink, x + d, y + 3 * d);
+  }
+  for (let i = 0; i < 5; i++) b(ink, 20 - i, 13 + i, 1 + i * 2, 2);
+  b(ink, 17, 19, 3);
+  b(ink, 21, 19, 3);
+  b(ink, 20, 19, 1, 3);
+  b(ink, 18, 22, 5);
+});
+makeIcon('doom', (b, l, p) => {
+  // A half-unwrapped chocolate bar with a gold foil label.
+  b(ink, 3, 1, 26, 29);
+  for (let x = 4; x <= 20; x += 8) {
+    for (let y = 2; y < 14; y += 7) {
+      b('#4c2016', x, y, 8, 7);
+      b('#b26136', x, y, 7, 6);
+      b('#793520', x + 1, y + 1, 6, 5);
+      l('#e6a25e', x, y, x + 5, y);
+    }
+  }
+  p('#e4e5f8', 2, 8, 11, 12, 16, 10, 23, 12, 30, 7, 30, 18, 2, 18);
+  b(ink, 1, 13, 30, 17);
+  b('#97181c', 2, 14, 28, 15);
+  b('#45162b', 2, 16, 28, 11);
+  const gold = ['#fff9ac', '#ffdb53', '#ffae2b', '#ff901d', '#ed6b13', '#bd421c', '#8d2922'];
+  const glyphs = [
+    [30, 17, 17, 17, 17, 17, 30],
+    [14, 17, 17, 17, 17, 17, 14],
+    [17, 27, 21, 21, 17, 17, 17],
+  ];
+  [0, 1, 1, 2].forEach((letter, i) => {
+    glyphs[letter].forEach((row, y) => {
+      for (let x = 0; x < 5; x++) {
+        if (!(row & (16 >> x))) continue;
+        const left = 4 + 6 * i + x;
+        b(ink, left + 1, y + 19, 1, 2);
+        b(gold[y], left, y + 18);
+      }
+    });
+  });
 });

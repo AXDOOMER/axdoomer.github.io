@@ -34,7 +34,7 @@ function mazeTextures() {
 }
 
 // Carve connected passages, favoring a perpendicular exit at each junction.
-function mazeMap(dirs, startX = 1, startY = 1) {
+function mazeMap(dirs, startX = 1, startY = 1, turnBias = 0.91) {
   const cells = Array.from({ length: 27 }, () => Array(27).fill(1));
   const stack = [[startX, startY, 0]];
   cells[startY][startX] = 0;
@@ -46,7 +46,7 @@ function mazeMap(dirs, startX = 1, startY = 1) {
       continue;
     }
     const corners = free.filter(([u]) => Math.abs(u) !== axis);
-    const choices = corners.length && Math.random() < 0.91 ? corners : free;
+    const choices = corners.length && Math.random() < turnBias ? corners : free;
     const [u, v] = choices[Math.floor(Math.random() * choices.length)];
     cells[y + v][x + u] = cells[y + 2 * v][x + 2 * u] = 0;
     stack.push([x + 2 * u, y + 2 * v, Math.abs(u)]);
@@ -60,7 +60,13 @@ const mazeDirections = [
   [-1, 0],
   [0, -1],
 ];
-function mazeRenderer(width, height, grid) {
+// Odd coordinates in the carved map are rooms. The entry between two
+// rooms is a single shared wall plane, visible from either side.
+function mazeWall(grid, x, y, dx, dy) {
+  return grid[2 * y + 1 + dy]?.[2 * x + 1 + dx];
+}
+
+function mazeRenderer(width, height, grid, thinWalls = false) {
   const focal = Math.max(width * 0.445, height * 0.58);
   // Only render the extra corners during a barrel roll.
   const scene = document.createElement('canvas');
@@ -78,8 +84,8 @@ function mazeRenderer(width, height, grid) {
       ((color & 255) * light)
     );
   }
-  // Wall distances also clip the rat and crystal sprites at corridor corners.
-  function render(w, h, x, y, dx, dy) {
+  // sink moves the bricks down in world space, keeping the floor fixed.
+  function render(w, h, x, y, dx, dy, sink = 0) {
     for (let j = 0; j < h; j++) {
       const distance = focal / Math.abs(h - 2 * j || 1),
         light = 1 / (1 + 0.055 * distance);
@@ -94,7 +100,7 @@ function mazeRenderer(width, height, grid) {
         ty += sy;
       }
     }
-    for (let i = 0; i < w; i++) {
+    for (let i = 0; i < w && sink < 1; i++) {
       const u = (i - w / 2) / focal,
         rx = dx - dy * u,
         ry = dy + dx * u;
@@ -104,26 +110,39 @@ function mazeRenderer(width, height, grid) {
         gy = Math.floor(y);
       let ax = (gx + (sx > 0 ? 1 : 0) - x) / rx,
         ay = (gy + (sy > 0 ? 1 : 0) - y) / ry;
-      let vertical, d;
-      do {
-        vertical = ax < ay;
+      let limit = h;
+      while (true) {
+        const vertical = ax < ay;
+        const d = vertical ? ax : ay;
+        const stepX = vertical ? sx : 0;
+        const stepY = vertical ? 0 : sy;
+        // Verdun still uses solid cells for collision and rendering.
+        const cell = thinWalls
+          ? mazeWall(grid, gx, gy, stepX, stepY)
+          : grid[gy + stepY]?.[gx + stepX];
+        if (cell === undefined) break;
         if (vertical) {
           gx += sx;
-          d = ax;
           ax += Math.abs(1 / rx);
         } else {
           gy += sy;
-          d = ay;
           ay += Math.abs(1 / ry);
         }
-      } while (!grid[gy][gx]);
-      depths[i] = d;
-      const tex = ((vertical ? y + d * ry : x + d * rx) * 80) & 127;
-      const wall = focal / d,
-        top = (h - wall) / 2,
-        light = (vertical ? 0.91 : 1) / (1 + d * 0.045);
-      for (let j = Math.max(0, Math.ceil(top)); j < Math.min(h, top + wall); j++)
-        pixels[j * side + i] = shade(brick[tex + 128 * Math.floor(((j - top) * 128) / wall)], light);
+        if (!cell) continue;
+        if (limit === h) depths[i] = d;
+        const tex = ((vertical ? y + d * ry : x + d * rx) * 80) & 127;
+        const wall = focal / d,
+          raisedTop = (h - wall) / 2,
+          top = raisedTop + sink * wall,
+          bottom = Math.min(limit, raisedTop + wall),
+          light = (vertical ? 0.91 : 1) / (1 + d * 0.045);
+        for (let j = Math.max(0, Math.ceil(top)); j < bottom; j++)
+          pixels[j * side + i] = shade(brick[tex + 128 * Math.floor(((j - top) * 128) / wall)], light);
+        if (sink <= 0.5) break;
+
+        // Once the edge drops below eye level, see the next panel over it.
+        limit = Math.min(limit, top);
+      }
     }
     ctx.putImageData(frame, 0, 0, 0, 0, w, h);
   }
@@ -141,14 +160,16 @@ function mazeRenderer(width, height, grid) {
 function mazeEntrance(grid) {
   const previous = previousRun('mazeEntrance');
   const choices = [];
-  for (let y = 1; y < grid.length - 1; y++) {
-    for (let x = 1; x < grid[y].length - 1; x++) {
-      if (grid[y][x]) continue;
+  const size = (grid.length - 1) / 2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
       mazeDirections.forEach(([dx, dy], heading) => {
         let view = '';
-        for (let i = x + dx, j = y + dy; !grid[j][i]; i += dx, j += dy) {
+        for (let i = x, j = y; !mazeWall(grid, i, j, dx, dy); ) {
+          i += dx;
+          j += dy;
           // Each digit records the two side walls in one cell ahead.
-          view += grid[j - dx][i + dy] + 2 * grid[j + dx][i - dy];
+          view += mazeWall(grid, i, j, dy, -dx) + 2 * mazeWall(grid, i, j, -dy, dx);
         }
         if (view && view !== previous) choices.push({ x, y, heading, view });
       });
@@ -165,44 +186,61 @@ function maze(canvas) {
   const output = canvas.getContext('2d');
   const dirs = mazeDirections;
   const oddCell = () => 1 + 2 * Math.floor(Math.random() * 13);
-  const grid = mazeMap(dirs, oddCell(), oddCell());
-  const entrance = mazeEntrance(grid);
-  const { scene, ctx, side, focal, clipSprite, render } = mazeRenderer(width, height, grid);
-  let x = entrance.x + 0.5,
-    y = entrance.y + 0.5,
-    heading = entrance.heading;
+  const flag = document.querySelector('#start img');
+  const route = [];
+  let grid, renderer, x, y, heading, flipAt, ratAt, flipsLeft, finishAt;
   let step = 0,
     elapsed = 0,
     roll = 0,
+    inverted = false,
+    transition = null,
+    sink = 0;
+  function newMaze() {
+    // Each step now reaches a junction, so allow occasional straight runs.
+    grid = mazeMap(dirs, oddCell(), oddCell(), 0.65);
+    const entrance = mazeEntrance(grid);
+    renderer = mazeRenderer(width, height, grid, true);
+    x = entrance.x + 0.5;
+    y = entrance.y + 0.5;
+    heading = entrance.heading;
+    step = roll = 0;
     inverted = false;
-  const route = [];
-  let flipAt = 5 + Math.floor(Math.random() * 5),
+    route.length = 0;
+    flipAt = 5 + Math.floor(Math.random() * 5);
     ratAt = 1 + Math.floor(Math.random() * 3);
+    // Finish upright, with a clear approach to the flag after the last roll.
+    flipsLeft = Math.random() < 0.5 ? 6 : 8;
+    finishAt = Infinity;
+    plan();
+  }
   function plan() {
-    while (route.length < 7) {
+    while (route.length < 7 && !route.at(-1)?.finish) {
       const last = route.at(-1) ?? { x, y, dir: heading, index: 0 };
       const turns = Math.random() < 0.5 ? [-1, 1, 0] : [1, -1, 0];
       const exits = turns.filter((turn) => {
         const [u, v] = dirs[(last.dir + turn + 4) % 4];
-        return !grid[Math.floor(last.y) + v][Math.floor(last.x) + u];
+        return !mazeWall(grid, Math.floor(last.x), Math.floor(last.y), u, v);
       });
       const turn = last.index === 0 ? 0 : (exits[0] ?? 2);
       const dir = (last.dir + turn + 4) % 4;
       const [u, v] = dirs[dir],
         index = last.index + 1;
       const item = { x: last.x + u, y: last.y + v, dir, index, turn };
-      if (index === flipAt) {
+      if (index >= finishAt && (!turn || index >= finishAt + 8)) {
+        item.finish = true;
+      } else if (flipsLeft && index === flipAt) {
         item.flip = true;
         ratAt = index + 2;
         flipAt += 11 + Math.floor(Math.random() * 6);
-      } else if (index === ratAt) {
+        if (--flipsLeft === 0) finishAt = index + 9;
+      } else if (index === ratAt && index < finishAt - 3) {
         item.rat = true;
         ratAt += 4 + Math.floor(Math.random() * 3);
       }
       route.push(item);
     }
   }
-  plan();
+  newMaze();
   function walk(dt) {
     const next = route[0];
     if (roll) {
@@ -217,10 +255,15 @@ function maze(canvas) {
       next.turn -= change;
       if (!next.turn) heading = next.dir;
     } else {
-      const move = Math.min(1 - step, dt * 4.0);
+      const target = next.finish ? 0.75 : 1;
+      const move = Math.min(target - step, dt * 4);
       x += dirs[heading][0] * move;
       y += dirs[heading][1] * move;
       step += move;
+      if (next.finish && step >= target) {
+        transition = 'lower';
+        return;
+      }
       if (next.flip && step >= 0.65) {
         next.flip = false;
         roll = 0.001;
@@ -235,7 +278,10 @@ function maze(canvas) {
     }
   }
   function object(item, w, h, dx, dy) {
+    const { ctx, focal, clipSprite } = renderer;
     const [u, v] = dirs[item.dir];
+    // A route can double back through the same corridor before its final approach.
+    if (item.finish && u * dx + v * dy < 0.5) return;
     const offset = item.rat ? 0.16 * Math.sin(elapsed * 4) : 0;
     const a = item.x - x - v * offset,
       b = item.y - y + u * offset;
@@ -247,7 +293,10 @@ function maze(canvas) {
     clipSprite(cx, scale * (item.rat ? 1.05 : 0.5), d, w, h);
     ctx.translate(cx, h / 2);
     ctx.scale(scale, scale);
-    if (item.rat) {
+    if (item.finish) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(flag, -0.21, -0.21, 0.42, 0.42);
+    } else if (item.rat) {
       ratSprite(ctx, 0, 0.46, 0.7, (elapsed * 1.65) % 1);
     } else {
       // Faceted, slowly spinning polyhedron centered on the travel path.
@@ -268,15 +317,28 @@ function maze(canvas) {
   }
   return (dt) => {
     elapsed += dt;
-    walk(dt);
+    if (transition === null) walk(dt);
+    if (transition === 'lower') {
+      sink = Math.min(1, sink + dt);
+      if (sink === 1) transition = 'teleport';
+    } else if (transition === 'teleport') {
+      newMaze();
+      transition = 'raise';
+    } else if (transition === 'raise') {
+      sink = Math.max(0, sink - dt);
+      if (sink === 0) transition = null;
+    }
+    const { scene, side, render } = renderer;
     const angle = (heading * Math.PI) / 2,
       dx = Math.cos(angle),
       dy = Math.sin(angle);
     const w = roll ? side : width,
       h = roll ? side : height;
-    render(w, h, x, y, dx, dy);
-    for (let i = route.length - 1; i >= 0; i--)
-      if (route[i].flip || route[i].rat) object(route[i], w, h, dx, dy);
+    render(w, h, x, y, dx, dy, sink);
+    if (transition === null) {
+      for (let i = route.length - 1; i >= 0; i--)
+        if (route[i].flip || route[i].rat || route[i].finish) object(route[i], w, h, dx, dy);
+    }
     output.save();
     output.translate(width / 2, height / 2);
     output.rotate(Math.PI * ((inverted ? 1 : 0) + roll * roll * (3 - 2 * roll)));

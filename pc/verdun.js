@@ -379,15 +379,18 @@ function verdunView(canvas, game, best = () => 0) {
         if (!grid[j][i]) box((i - player.x) * 10, (j - player.y) * 10, 10.5, 10.5, '#647043');
       }
     ctx.restore();
+    ctx.save();
     for (const rat of game.rats) {
       const x = rat.x - player.x,
         y = rat.y - player.y;
       const k = Math.min(10, 41 / Math.hypot(x, y));
       const a = k * (y * dx - x * dy),
         b = -k * (x * dx + y * dy);
+      ctx.globalAlpha = k < 10 ? 0.5 : 1;
       disc(a, b, 4, ink);
       disc(a, b, 3, rat.attack ? gold : '#ff6350');
     }
+    ctx.restore();
     ctx.fillStyle = cream;
     ctx.beginPath();
     ctx.moveTo(0, -7);

@@ -16,14 +16,33 @@
 }
 #waterwolf .navigation {
   display: flex;
-  align-items: center;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   border-top: 1px solid white;
   padding: 4px 1px;
+}
+#waterwolf .navigation form {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.wolf-address {
+  flex: 3 1 340px;
+}
+.wolf-search {
+  flex: 1 1 220px;
+}
+.wolf-search label {
+  padding: 0 5px;
+  color: #0b3972;
+  font: bold italic 17px Georgia, serif;
 }
 #waterwolf .navigation input {
   flex: 1;
   min-width: 0;
+  height: 27px;
+  border-radius: 0;
   padding: 5px 7px;
   font: 14px Arial;
 }
@@ -34,6 +53,7 @@
   color: #133f88;
 }
 #waterwolf .navigation .visit {
+  padding: 0 6px;
   font-size: 14px;
 }
 #waterwolf .navigation button:disabled {

@@ -10,7 +10,7 @@ const wolfBookmarks = [
     'https://arctiq.com/blog/simplify-your-github-emu-migration-with-arctiqs-migrator-the-missing-piece-to-a-seamless-transition',
   ],
   ['Cyberattack Arms Race', 'https://arctiq.com/blog/cyberattack-arms-race'],
-  ['GoldenEye 007 on Real N64 • Dynamic Lighting', 'https://www.youtube.com/watch?v=XRlSzEn8IM4'],
+  ['GoldenEye 007 on Real N64 • Dynamic Lighting', 'https://www.youtube.com/watch?v=XRlSzEn8IM4', '_blank'],
 ];
 
 let wolfDocs;
@@ -47,7 +47,10 @@ function waterwolf(initial) {
       ['Home', () => go(home)],
       ['Reload', display],
     ],
-    Bookmarks: wolfBookmarks.map(([name, url]) => [name, () => go(url)]),
+    Bookmarks: wolfBookmarks.map(([name, url, target]) => [
+      name,
+      () => (target ? window.open(url, target, 'noopener') : go(url)),
+    ]),
     Help: [
       appItem('help'),
       ['Johnny Castaway', () => go('castaway/README.md')],
@@ -58,20 +61,29 @@ function waterwolf(initial) {
   win.insertAdjacentHTML(
     'beforeend',
     `
-    <form class="navigation">
-      <button type="button" title="Back" aria-label="Back">←</button>
-      <button type="button" title="Forward" aria-label="Forward">→</button>
-      <button type="button" title="Reload" aria-label="Reload">↻</button>
-      <button type="button" title="Home" aria-label="Home">⌂</button>
-      <input class="sunken" type="text" aria-label="Address" spellcheck="false" autocomplete="off">
-      <button class="visit">Go</button>
-    </form>
+    <div class="navigation">
+      <form class="wolf-address">
+        <button type="button" title="Back" aria-label="Back">←</button>
+        <button type="button" title="Forward" aria-label="Forward">→</button>
+        <button type="button" title="Reload" aria-label="Reload">↻</button>
+        <button type="button" title="Home" aria-label="Home">⌂</button>
+        <input class="sunken" type="text" aria-label="Address" spellcheck="false" autocomplete="off">
+        <button class="visit">Go</button>
+      </form>
+      <form class="wolf-search" role="search">
+        <label for="wolf-query">Wiby</label>
+        <input class="sunken" id="wolf-query" type="search" aria-label="Search Wiby" autocomplete="off">
+        <button class="visit">Search</button>
+      </form>
+    </div>
     <div class="wolf-page sunken"></div>
     <div class="status"><span></span><a hidden target="_blank" rel="noopener noreferrer">Open in new tab ↗</a></div>
     <input type="file" hidden accept=".md,.markdown,.txt,text/plain,text/markdown">`,
   );
-  const form = $('form', win),
+  const form = $('.wolf-address', win),
     addr = $('input', form),
+    search = $('.wolf-search', win),
+    query = $('input', search),
     picker = $('[type=file]', win);
   const [back, next, reload, start] = form.querySelectorAll('button');
   const page = $('.wolf-page', win),
@@ -87,6 +99,14 @@ function waterwolf(initial) {
     else go(addr.value.trim());
   };
   addr.onfocus = () => addr.select();
+  search.onsubmit = (e) => {
+    e.preventDefault();
+    const terms = query.value.trim();
+    if (!terms) return query.focus();
+    const url = new URL('https://wiby.me/');
+    url.searchParams.set('q', terms);
+    go(url.href);
+  };
   picker.onchange = async () => {
     const file = picker.files[0];
     if (!file) return;
@@ -131,15 +151,21 @@ function waterwolf(initial) {
     article.innerHTML = '<h1>Waterwolf</h1><h2>Bookmarks</h2><nav></nav><h2>On this computer</h2><nav></nav>';
     $('h1', article).prepend(icon('waterwolf'));
     const [links, local] = article.querySelectorAll('nav');
-    for (const [name, url] of wolfBookmarks) {
+    for (const [name, url, target] of wolfBookmarks) {
       const link = document.createElement('a');
       link.href = url;
       link.textContent = name;
+      if (target) {
+        link.target = target;
+        link.rel = 'noopener';
+        link.append(' ↗');
+      }
       const domain = document.createElement('small');
       domain.textContent = new URL(url).hostname;
       link.append(domain);
       links.append(link);
     }
+    button('About me', () => go('about.html'), local);
     button('Open Markdown or text…', () => picker.click(), local);
     button('Johnny Castaway guide', () => go('castaway/README.md'), local);
     button('Johnny Reborn license', () => go('castaway/LICENSE'), local);
@@ -147,7 +173,7 @@ function waterwolf(initial) {
   }
   page.onclick = (e) => {
     const a = e.target.closest('a');
-    if (!a) return;
+    if (!a || a.target === '_blank') return;
     e.preventDefault();
     const href = a.getAttribute('href');
     if (href.startsWith('#')) {
@@ -160,6 +186,7 @@ function waterwolf(initial) {
     go(target.href.startsWith(base.href) ? target.href.slice(base.href.length) : target.href);
   };
   function external(url) {
+    if (url.hostname === 'wiby.me') query.value = url.searchParams.get('q') || '';
     outside.href = url.href;
     outside.hidden = false;
     const frame = document.createElement('iframe');
@@ -185,10 +212,18 @@ function waterwolf(initial) {
     addr.value = url;
     win.caption.textContent = 'Waterwolf';
     if (url === home) return showHome();
+    if (url === 'about.html') {
+      const frame = document.createElement('iframe');
+      frame.title = 'About me';
+      frame.src = url;
+      page.append(frame);
+      status.textContent = 'About me';
+      return;
+    }
     if (entry.content !== undefined) return renderText(url.slice(5), entry.content);
     try {
       if (url.startsWith(base.href)) url = url.slice(base.href.length);
-      if (/^(castaway|waterwolf)\//.test(url)) {
+      if (/^(castaway|waterwolf|tide|doom)\//.test(url)) {
         const docs = await loadWolfDocs();
         if (token !== revision) return;
         if (url === 'castaway/src/') {

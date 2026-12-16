@@ -1,5 +1,12 @@
 'use strict';
 const files = new Map(read('files', []));
+function refreshBinIcon() {
+  const src = [...files.values()].some((file) => file.deleted) ? icons.binFull : icons.binEmpty;
+  if (icons.bin === src) return;
+  icons.bin = src;
+  for (const image of document.querySelectorAll('img[data-icon="bin"]')) image.src = src;
+}
+refreshBinIcon();
 function updateFiles(name, file) {
   const next = new Map(files);
   if (file) next.set(name, file);
@@ -7,6 +14,7 @@ function updateFiles(name, file) {
   if (!store('files', [...next])) return false;
   if (file) files.set(name, file);
   else files.delete(name);
+  refreshBinIcon();
   for (const id of ['docs', 'bin']) windows.get(id)?.refresh();
   return true;
 }
@@ -33,7 +41,7 @@ function explorer(id) {
   win.refresh = () => {
     list.replaceChildren();
     if (id === 'computer') {
-      for (const app of ['drive', 'docs', 'display', 'note', 'paint', 'waterwolf', 'verdun', 'bin']) {
+      for (const app of ['drive', 'docs', 'display', 'note', 'paint', 'waterwolf', 'verdun', 'tide', 'doom', 'bin']) {
         button(names[app], () => launch(app), list).prepend(icon(app));
       }
     } else {
