@@ -352,15 +352,18 @@ function verdunView(canvas, game, best = () => 0) {
             );
           }
         }
-        const y = ground - size * 0.4 - 110 * (0.52 - item.life);
-        burst(x, y, 45, gold);
-        label(item.text, x, y + 7, 22, cream, 'center', 'sans-serif');
       } else if (item.vx !== undefined) {
         disc(x, h / 2, size * 0.065, ink);
         disc(x, h / 2, size * 0.057, red);
         disc(x, h / 2, size * 0.033, gold);
       } else recruit(x, ground, size, item);
       ctx.restore();
+      // Draw the caption after removing the wall clip, before nearer sprites.
+      if (item.text) {
+        const y = ground - size * 0.4 - 110 * (0.52 - item.life);
+        burst(x, y, 45, gold);
+        label(item.text, x, y + 7, 22, cream, 'center', 'sans-serif');
+      }
     }
   }
   function radar(dx, dy) {
@@ -542,7 +545,9 @@ function verdun() {
   const keys = new Set();
   let game, draw, mode, last, animation;
   const events = new AbortController();
-  const audition = new URLSearchParams(location.search).get('verdunAudio') === 'gbc';
+  let soundPack = new URLSearchParams(location.search).get('verdunAudio') === 'gbc'
+    ? 'Cannon Fodder'
+    : read('verdunSoundPack', 'Original');
   const clips = new Map();
   function silence() {
     for (const clip of clips.values()) clip.pause();
@@ -550,7 +555,7 @@ function verdun() {
   $('#sound').addEventListener('click', silence, { signal: events.signal });
   function sound(from, to, duration, effect) {
     if (!prefs.sound) return;
-    if (audition && effect) {
+    if (effect && soundPack === 'Cannon Fodder') {
       if (effect === 'scream') effect += '-' + (1 + Math.floor(Math.random() * 8));
       if (!clips.has(effect)) clips.set(effect, new Audio('verdun-audio/' + effect + '.wav'));
       const clip = clips.get(effect);
@@ -587,6 +592,9 @@ function verdun() {
     keys.clear();
     controls.querySelectorAll('.pressed').forEach((el) => el.classList.remove('pressed'));
     menuPanel.hidden = mode === 'play';
+    menuPanel.classList.toggle('options', mode === 'options');
+    packButton.hidden = mode !== 'options';
+    packButton.textContent = 'Sound pack: ' + soundPack;
     canvas.parentElement.classList.toggle('cover', mode !== 'play');
     controls.hidden = mode !== 'play';
     if (mode === 'play') {
@@ -635,6 +643,11 @@ function verdun() {
   menuPanel.className = 'game-menu';
   canvas.parentElement.append(menuPanel);
   const deploy = button('', start, menuPanel, 'deploy');
+  const packButton = button('', () => {
+    soundPack = soundPack === 'Original' ? 'Cannon Fodder' : 'Original';
+    store('verdunSoundPack', soundPack);
+    setMode('options');
+  }, menuPanel, 'sound-pack');
   const secondary = button('', () => setMode(mode === 'title' ? 'options' : 'title'), menuPanel, 'secondary');
   const bindings = [
     ['◀', 'ArrowLeft', 'Turn left'],
@@ -677,7 +690,10 @@ function verdun() {
         if (e.code === 'Escape' && mode === 'options') return setMode('title');
         if (['ArrowDown', 'ArrowUp'].includes(e.code)) {
           e.preventDefault();
-          (document.activeElement === deploy ? secondary : deploy).focus();
+          const items = mode === 'options' ? [deploy, packButton, secondary] : [deploy, secondary];
+          const current = items.indexOf(document.activeElement);
+          const delta = e.code === 'ArrowDown' ? 1 : -1;
+          items[current < 0 ? 0 : (current + delta + items.length) % items.length].focus();
           return;
         }
         if (!e.repeat && !e.target.closest('button') && (e.code === 'Enter' || e.code === 'Space')) {

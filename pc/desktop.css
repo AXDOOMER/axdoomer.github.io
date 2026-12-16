@@ -826,6 +826,20 @@ textarea.sunken {
   content: '▶ ';
   font-size: 2.2cqw;
 }
+#verdun .game-menu.options {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1.2cqw;
+  bottom: 12%;
+}
+#verdun .game-menu.options button {
+  font-size: 2.6cqw;
+  padding: 1cqw 1.5cqw;
+}
+#verdun .sound-pack {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
 #verdun .game-menu:not(:hover):not(:focus-within) .deploy,
 #verdun .game-menu button:is(:hover, :focus-visible) {
   background: #ffd656;
