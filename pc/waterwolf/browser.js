@@ -10,7 +10,7 @@ const wolfBookmarks = [
     'https://arctiq.com/blog/simplify-your-github-emu-migration-with-arctiqs-migrator-the-missing-piece-to-a-seamless-transition',
   ],
   ['Cyberattack Arms Race', 'https://arctiq.com/blog/cyberattack-arms-race'],
-  ['GoldenEye 007 on Real N64 • Dynamic Lighting', 'https://www.youtube.com/watch?v=XRlSzEn8IM4', '_blank'],
+  ['GoldenEye 007 on Real N64 • Dynamic Lighting', 'https://www.youtube.com/watch?v=XRlSzEn8IM4'],
 ];
 
 let wolfDocs;
@@ -47,10 +47,7 @@ function waterwolf(initial) {
       ['Home', () => go(home)],
       ['Reload', display],
     ],
-    Bookmarks: wolfBookmarks.map(([name, url, target]) => [
-      name,
-      () => (target ? window.open(url, target, 'noopener') : go(url)),
-    ]),
+    Bookmarks: wolfBookmarks.map(([name, url]) => [name, () => go(url)]),
     Help: [
       appItem('help'),
       ['Johnny Castaway', () => go('castaway/README.md')],
@@ -151,15 +148,10 @@ function waterwolf(initial) {
     article.innerHTML = '<h1>Waterwolf</h1><h2>Bookmarks</h2><nav></nav><h2>On this computer</h2><nav></nav>';
     $('h1', article).prepend(icon('waterwolf'));
     const [links, local] = article.querySelectorAll('nav');
-    for (const [name, url, target] of wolfBookmarks) {
+    for (const [name, url] of wolfBookmarks) {
       const link = document.createElement('a');
       link.href = url;
       link.textContent = name;
-      if (target) {
-        link.target = target;
-        link.rel = 'noopener';
-        link.append(' ↗');
-      }
       const domain = document.createElement('small');
       domain.textContent = new URL(url).hostname;
       link.append(domain);
@@ -197,8 +189,30 @@ function waterwolf(initial) {
     frame.allow = 'fullscreen; encrypted-media; picture-in-picture';
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     const video = url.hostname === 'www.youtube.com' && url.searchParams.get('v');
-    frame.src = video ? 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(video) : url.href;
-    status.textContent = 'If this site blocks embedding, open it in a new tab.';
+    if (video && /^[\w-]{11}$/.test(video)) {
+      const embed = new URL('https://www.youtube.com/embed/' + video);
+      if (video === 'XRlSzEn8IM4') {
+        embed.searchParams.set('si', 'AH7dvCNef7a8zIpo');
+        embed.searchParams.set('autoplay', '1');
+        embed.searchParams.set('mute', '1');
+      }
+      outside.hidden = true;
+      status.textContent = 'YouTube';
+      frame.title = 'YouTube video player';
+      frame.referrerPolicy = 'origin';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      frame.allowFullscreen = true;
+      if (location.protocol === 'file:') {
+        // An HTTP parent supplies the referrer that file: documents lack.
+        frame.src = 'http://127.0.0.1:8785/waterwolf/youtube.html#' + embed.searchParams.toString() + '&v=' + video;
+      } else {
+        embed.searchParams.set('origin', location.origin);
+        frame.src = embed.href;
+      }
+    } else {
+      frame.src = url.href;
+      status.textContent = 'If this site blocks embedding, open it in a new tab.';
+    }
     page.replaceChildren(frame);
   }
   async function display() {
@@ -259,8 +273,16 @@ function waterwolf(initial) {
       status.textContent = 'Unable to open page';
     }
   }
+  function openPublication(event) {
+    if (visits[index]?.url !== 'about.html' || event.source !== $('iframe', page)?.contentWindow) return;
+    const data = event.data;
+    if (data?.type === 'publication' && typeof data.url === 'string' && data.url.startsWith('https://'))
+      go(data.url);
+  }
+  window.addEventListener('message', openPublication);
   win.load = go;
   win.cleanup = () => {
+    window.removeEventListener('message', openPublication);
     revision++;
     page.replaceChildren();
   };

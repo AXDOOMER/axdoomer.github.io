@@ -155,8 +155,37 @@ makeIcon('paint', (b, l, p) => {
   b('#224499', 10, 20, 3);
   b('#65d4ff', 11, 19);
 });
-function drawBin(b, full) {
-  const rim = full ? 5 : 0;
+makeIcon('about', (b) => {
+  // Beveled ID badge with a metal clip and a small portrait.
+  b(ink, 1, 6, 30, 22);
+  b(white, 2, 7, 28, 20);
+  b(gray, 3, 26, 27);
+  b(gray, 29, 8, 1, 18);
+  b('#000080', 3, 8, 26, 4);
+  b('#0088cf', 17, 8, 12, 4);
+  b(ink, 12, 2, 8, 8);
+  b(light, 13, 3, 6, 6);
+  b(white, 13, 3, 5);
+  b(gray, 18, 4, 1, 5);
+  b(ink, 14, 5, 4, 2);
+  b('#bde7ff', 4, 13, 11, 12);
+  b(ink, 7, 14, 5, 6);
+  b(ink, 6, 15, 7, 3);
+  b('#e59253', 7, 16, 5, 3);
+  b('#ffce94', 7, 16, 4, 2);
+  b('#ffce94', 8, 18, 3, 2);
+  b(ink, 6, 20, 7, 5);
+  b(ink, 5, 21, 9, 4);
+  b('#1744ae', 6, 21, 7, 4);
+  b(white, 8, 21, 3);
+  b(white, 9, 22, 1, 2);
+  b('#000080', 17, 14, 10, 2);
+  b(gray, 17, 18, 9);
+  b(gray, 17, 20, 10);
+  b(gray, 17, 22, 6);
+});
+function drawBin(b, count) {
+  const rim = count ? 5 : 0;
   for (let j = rim; j < 25; j++) {
     const x = 3 + Math.floor(j / 5);
     b(ink, x, j + 5, 32 - 2 * x);
@@ -171,7 +200,7 @@ function drawBin(b, full) {
   b(white, 4, 5 + rim, 24, 4);
   b('#778890', 6, 4 + rim, 20, 4);
   b(ink, 8, 5 + rim, 16, 2);
-  if (full) {
+  if (count) {
     // Crumpled balls of paper, clipped by the front lip of the bin.
     const paper = [
       '   ## ###  ',
@@ -186,7 +215,9 @@ function drawBin(b, full) {
       '   ####    ',
     ];
     const colors = { '#': ink, w: white, g: '#c9d5df', s: '#8291a6' };
-    for (const [x, y, mirror] of [[10, 0, false], [4, 4, true], [18, 3, false], [11, 6, true]]) {
+    const balls = count === 1 ? [[10, 4, false]] : [[5, 4, true], [16, 4, false]];
+    if (count === 3) balls.unshift([10, 0, false]);
+    for (const [x, y, mirror] of balls) {
       for (let j = 0; j < paper.length && y + j < 12; j++) {
         [...paper[j]].forEach((c, i) => {
           if (colors[c]) b(colors[c], x + (mirror ? 10 - i : i), y + j);
@@ -207,14 +238,13 @@ function drawBin(b, full) {
   ];
   rows.forEach((row, y) =>
     [...row].forEach((c, x) => {
-      if (c === '#') b('#008050', 10 + x, (full ? 16 : 13) + y);
+      if (c === '#') b('#008050', 10 + x, (count ? 16 : 13) + y);
     }),
   );
   b(gray, 9, 28, 14);
 }
-makeIcon('binEmpty', (b) => drawBin(b, false));
-makeIcon('binFull', (b) => drawBin(b, true));
-icons.bin = icons.binEmpty;
+for (let count = 0; count <= 3; count++) makeIcon('bin' + count, (b) => drawBin(b, count));
+icons.bin = icons.bin0;
 makeIcon('display', (b, l) => {
   b(ink, 8, 26, 16, 3);
   b(gray, 9, 26, 14, 2);

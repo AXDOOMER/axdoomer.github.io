@@ -6,6 +6,7 @@ const desktop = $('#desktop'),
 const names = {
   computer: 'My Computer',
   docs: 'My Documents',
+  about: 'About me',
   note: 'Notepad',
   paint: 'Paint',
   waterwolf: 'Waterwolf',
@@ -298,6 +299,7 @@ function createWindow(id, width, height) {
 }
 function launch(id, option) {
   closeMenu();
+  if (id === 'about') return launch('waterwolf', 'about.html');
   if (id === 'drive') return readDrive();
   const win = windows.get(id);
   if (win) {
@@ -344,6 +346,7 @@ for (const [i, id] of [
   'note',
   'paint',
   'drive',
+  'about',
   'verdun',
   'waterwolf',
   'tide',
@@ -353,6 +356,7 @@ for (const [i, id] of [
   const el = button(names[id], () => launch(id), desktop, 'shortcut');
   el.prepend(icon(id));
   if (id === 'drive') el.id = 'floppy';
+  if (id === 'about') el.id = 'about-shortcut';
   const right = ['bin', 'verdun', 'waterwolf', 'tide', 'doom'].indexOf(id);
   el.style.setProperty('--order', right < 0 ? i : right);
   if (right > 0) el.id = id + '-shortcut';
@@ -422,7 +426,7 @@ bindMenu($('#view'), [
   ],
 ]);
 bindMenu($('#help-menu'), [
-  ['About me', () => launch('waterwolf', 'about.html'), 'waterwolf'],
+  appItem('about'),
   ['Desktop Help', () => launch('help'), 'computer'],
   ['Johnny Castaway', () => launch('waterwolf', 'castaway/README.md'), 'waterwolf'],
   ['License', () => launch('waterwolf', 'castaway/LICENSE'), 'waterwolf'],

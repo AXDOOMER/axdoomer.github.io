@@ -860,3 +860,26 @@ textarea.sunken {
     top: calc(var(--bar) + 145px);
   }
 }
+@media (max-height: 655px) {
+  #about-shortcut {
+    top: calc(var(--bar) + 17px);
+    left: 128px;
+  }
+}
+@media (max-height: 655px) and (max-width: 760px), (max-height: 540px) {
+  #about-shortcut {
+    top: calc(var(--bar) + 8px);
+    left: 97px;
+  }
+}
+@media (max-height: 460px) {
+  #about-shortcut {
+    top: calc(var(--bar) + 86px);
+  }
+}
+@media (max-height: 360px) {
+  #about-shortcut {
+    top: auto;
+    bottom: 4px;
+  }
+}

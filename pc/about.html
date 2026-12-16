@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>About me — Alexandre-Xavier Labonté-Lamoureux</title>
-  <base target="_blank">
   <style>
     * { box-sizing: border-box }
     body { margin: 0; background: linear-gradient(#c0e5f7, white 260px); color: #173857; font: 16px/1.55 Arial, sans-serif }
@@ -63,5 +62,16 @@
     <li><a href="https://www.welivesecurity.com/2019/08/08/varenyky-spambot-campaigns-france/">Varenyky: Spambot campaigns target France</a> — August 2019</li>
   </ul>
 </main>
+<script>
+  // file:// pages can have separate origins even within this desktop.
+  if (window !== parent) {
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest('a');
+      if (!link) return;
+      event.preventDefault();
+      parent.postMessage({ type: 'publication', url: link.href }, '*');
+    });
+  }
+</script>
 </body>
 </html>

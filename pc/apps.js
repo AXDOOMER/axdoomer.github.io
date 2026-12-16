@@ -1,7 +1,12 @@
 'use strict';
 const files = new Map(read('files', []));
 function refreshBinIcon() {
-  const src = [...files.values()].some((file) => file.deleted) ? icons.binFull : icons.binEmpty;
+  let count = 0;
+  for (const file of files.values()) {
+    if (file.deleted) count++;
+    if (count === 3) break;
+  }
+  const src = icons['bin' + count];
   if (icons.bin === src) return;
   icons.bin = src;
   for (const image of document.querySelectorAll('img[data-icon="bin"]')) image.src = src;
@@ -810,7 +815,9 @@ function paint(doc) {
 
 // Open the sample once on larger screens. Reopening Paint starts a blank drawing.
 // Browsers restrict pixel access to local images when opened via file://.
-if (new URLSearchParams(location.search).get('verdunAudio') === 'gbc') {
+if (new URLSearchParams(location.search).has('about')) {
+  launch('about');
+} else if (new URLSearchParams(location.search).get('verdunAudio') === 'gbc') {
   // The title screen draws the rat just once, after its texture has loaded.
   window.addEventListener('load', () => launch('verdun'), { once: true });
 } else if (innerWidth >= 850 && innerHeight >= 580 && location.protocol !== 'file:') {
