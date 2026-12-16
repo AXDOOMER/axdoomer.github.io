@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Desktop</title>
+    <link rel="stylesheet" href="desktop.css" />
+    <script src="icons.js" defer></script>
+    <script src="rat-model.js" defer></script>
+    <script src="rat.js" defer></script>
+    <script src="maze.js" defer></script>
+    <script src="pipes.js" defer></script>
+    <script src="castaway/player.js" defer></script>
+    <script src="savers.js" defer></script>
+    <script src="drive.js" defer></script>
+    <script src="desktop.js" defer></script>
+    <script src="paint-tools.js" defer></script>
+    <script src="verdun.js" defer></script>
+    <link rel="stylesheet" href="tide/player.css" />
+    <script src="tide/player.js" defer></script>
+    <link rel="stylesheet" href="doom/player.css" />
+    <script src="doom/player.js" defer></script>
+    <link rel="stylesheet" href="waterwolf/browser.css" />
+    <script src="waterwolf/markdown-it.min.js" defer></script>
+    <script src="waterwolf/browser.js" defer></script>
+    <script src="apps.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <button id="start">Start</button>
+      <span class="divider"></span>
+      <button id="view">View</button>
+      <button id="settings">Settings</button>
+      <button id="help-menu">Help</button>
+      <div id="tasks"></div>
+      <button id="sound" title="Mute sounds" aria-label="Mute sounds">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9h4l5-5v16l-5-5H3z" />
+          <path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+          <path class="mute" d="m16 10 5 5m0-5-5 5" />
+        </svg>
+      </button>
+      <button id="full" title="Full screen" aria-label="Full screen">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg>
+      </button>
+      <span class="divider"></span>
+      <time></time>
+    </header>
+    <main id="desktop" aria-label="Desktop"></main>
+    <div id="popup" hidden></div>
+    <canvas id="saver" hidden aria-label="Screen saver"></canvas>
+  </body>
+</html>

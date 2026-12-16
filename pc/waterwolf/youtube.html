@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>YouTube video player</title>
+  <style>
+    body { margin: 0; background: black }
+    iframe { display: block; width: 100vw; height: 100vh; border: 0 }
+  </style>
+</head>
+<body>
+  <iframe title="YouTube video player" referrerpolicy="origin" allowfullscreen
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"></iframe>
+  <script>
+    const params = new URLSearchParams(location.hash.slice(1));
+    const video = params.get('v');
+    if (video && /^[\w-]{11}$/.test(video)) {
+      const embed = new URL('https://www.youtube.com/embed/' + video);
+      embed.searchParams.set('origin', location.origin);
+      for (const key of ['si', 'autoplay', 'mute']) {
+        if (params.has(key)) embed.searchParams.set(key, params.get(key));
+      }
+      document.querySelector('iframe').src = embed.href;
+    }
+  </script>
+</body>
+</html>

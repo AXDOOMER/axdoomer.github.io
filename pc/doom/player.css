@@ -1,0 +1,69 @@
+#doom-shortcut {
+  left: auto;
+  right: 10px;
+  top: min(calc(100dvh - 90px), calc(var(--bar) + 417px));
+}
+@media (max-width: 760px), (max-height: 540px) {
+  #doom-shortcut {
+    right: 3px;
+    top: min(calc(100dvh - 80px), calc(var(--bar) + 22px + 4 * min(93px, (100dvh - 60px)/5)));
+  }
+}
+@media (max-height: 460px) {
+  #doom-shortcut {
+    top: calc(var(--bar) + 8px);
+    right: 97px;
+  }
+}
+@media (max-height: 360px) {
+  #doom-shortcut {
+    top: calc(var(--bar) + 145px);
+  }
+}
+#doom .doom-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: black;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  touch-action: none;
+}
+#doom canvas {
+  width: min(100cqw, 133.3333cqh);
+  aspect-ratio: 4/3;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+#doom .doom-message {
+  position: absolute;
+  text-align: center;
+  padding: 12px 20px;
+  color: white;
+  background: #000c;
+}
+#doom .doom-pad {
+  display: none;
+}
+@media (pointer: coarse) {
+  #doom .doom-pad {
+    display: flex;
+    gap: 2px;
+    padding-top: 4px;
+    touch-action: none;
+  }
+  #doom .doom-pad button {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    font-weight: bold;
+  }
+  #doom .doom-pad button.pressed {
+    box-shadow: var(--in);
+  }
+  #doom .status {
+    display: none;
+  }
+}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verdun • Sound check</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #15212a;
+        color: #fff0c3;
+        margin: 0;
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 46rem;
+        margin: auto;
+        padding: 1.5rem;
+      }
+      h1 {
+        font: bold 2rem monospace;
+        text-transform: uppercase;
+      }
+      h2 {
+        font: bold 1.1rem monospace;
+        margin: 1.6rem 0 0.4rem;
+        color: #ffd554;
+      }
+      a {
+        color: #ffdc72;
+      }
+      header a {
+        display: inline-block;
+        background: #ffd554;
+        color: #161d21;
+        padding: 0.55rem 1rem;
+        font: bold 1.05rem monospace;
+        text-decoration: none;
+        box-shadow: 0 4px #8b5a28;
+      }
+      section {
+        display: grid;
+        gap: 0.3rem;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: #23343e;
+        padding: 0.45rem 0.8rem;
+      }
+      label a {
+        flex: 1;
+        min-width: 5rem;
+        font-size: 0.9rem;
+      }
+      audio {
+        width: min(66%, 24rem);
+        height: 2.25rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Verdun • Sound check</h1>
+        <p>
+          Ten clips from Cannon Fodder for Game Boy Color. Use the players to listen or select a clip name to
+          download the WAV.
+        </p>
+        <a href="../index.html?verdunAudio=gbc">Try in Verdun ▶</a>
+        <p>
+          The Cannon Fodder pack uses separate player and enemy shots and picks a random scream for each
+          defeated rat. Switch back to Original in Verdun’s Options menu.
+        </p>
+      </header>
+      <h2>Gunshots</h2>
+      <section id="shots"></section>
+      <h2>Screams</h2>
+      <section id="screams"></section>
+      <script>
+        let playing;
+        function clip(group, name, label) {
+          const row = document.createElement('label');
+          const link = document.createElement('a');
+          link.href = name + '.wav';
+          link.download = name + '.wav';
+          link.textContent = label;
+          const audio = new Audio(link.href);
+          audio.controls = true;
+          audio.volume = 0.4;
+          audio.onplay = () => {
+            if (playing !== audio) playing?.pause();
+            playing = audio;
+          };
+          row.append(link, audio);
+          document.getElementById(group).append(row);
+        }
+        clip('shots', 'player-shot', 'Player shot');
+        clip('shots', 'enemy-shot', 'Enemy shot');
+        for (let i = 1; i <= 8; i++) clip('screams', 'scream-' + i, 'Scream ' + i);
+      </script>
+    </main>
+  </body>
+</html>
