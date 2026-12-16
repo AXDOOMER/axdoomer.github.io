@@ -401,8 +401,7 @@ function paint(doc) {
         img.src = data;
         await img.decode();
       }
-      const limit = data === 'meadow.webp' ? 960 : 1600;
-      const scale = data ? Math.min(1, limit / Math.max(img.width, img.height)) : 1;
+      const scale = data ? Math.min(1, 1600 / Math.max(img.width, img.height)) : 1;
       canvas.width = data ? Math.max(1, Math.round(img.width * scale)) : 736;
       canvas.height = data ? Math.max(1, Math.round(img.height * scale)) : innerWidth < 540 ? 736 : 414;
       ctx.fillStyle = '#fff';
@@ -815,13 +814,9 @@ function paint(doc) {
   win.load(doc);
 }
 
-// Open the sample once on larger screens. Reopening Paint starts a blank drawing.
-// Browsers restrict pixel access to local images when opened via file://.
 if (new URLSearchParams(location.search).has('about')) {
   launch('about');
 } else if (new URLSearchParams(location.search).get('verdunAudio') === 'gbc') {
   // The title screen draws the rat just once, after its texture has loaded.
   window.addEventListener('load', () => launch('verdun'), { once: true });
-} else if (innerWidth >= 850 && innerHeight >= 580 && location.protocol !== 'file:') {
-  paint({ name: 'Meadow.png', data: 'meadow.webp' });
 }
