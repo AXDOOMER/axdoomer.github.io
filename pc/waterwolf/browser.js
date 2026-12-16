@@ -1,6 +1,11 @@
 'use strict';
 
 const wolfBookmarks = [
+  ['The Cyberattack Arms Race: Why High-Profile Targets Keep Getting Hit', 'https://arctiq.com/blog/cyberattack-arms-race'],
+  [
+    'The End of YAML: How Code-Generated Pipelines Solve CI/CD’s Maintainability Problem',
+    'https://arctiq.com/blog/the-end-of-yaml-how-code-generated-pipelines-solve-ci/cds-maintainability-problem',
+  ],
   [
     'Top 10 GitHub Actions Security Pitfalls',
     'https://arctiq.com/blog/top-10-github-actions-security-pitfalls-the-ultimate-guide-to-bulletproof-workflows',
@@ -9,9 +14,65 @@ const wolfBookmarks = [
     'Simplify Your GitHub EMU Migration',
     'https://arctiq.com/blog/simplify-your-github-emu-migration-with-arctiqs-migrator-the-missing-piece-to-a-seamless-transition',
   ],
-  ['Cyberattack Arms Race', 'https://arctiq.com/blog/cyberattack-arms-race'],
   ['GoldenEye 007 on Real N64 • Dynamic Lighting', 'https://www.youtube.com/watch?v=XRlSzEn8IM4'],
 ];
+
+// These publishers restrict framing. Match only the publications in About me.
+const wolfReaders = new Map([
+  ['https://medium.com/@alexandrexavier_72330/fixing-the-arch-vile-fire-bug-in-doom-ii-a1531460396', 'Medium'],
+  ['https://medium.com/p/a1531460396', 'Medium'],
+  ['https://www.welivesecurity.com/2019/08/08/varenyky-spambot-campaigns-france', 'WeLiveSecurity'],
+  ['https://www.eset.com/blog/en/research/varenyky-spambot-campaigns-france', 'WeLiveSecurity'],
+]);
+
+// Only request the two fixed public sources, never a visitor-supplied URL.
+async function loadPublication(reader, signal) {
+  const medium = reader === 'Medium';
+  const endpoint = medium
+    ? 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://medium.com/feed/@alexandrexavier_72330')
+    : 'https://r.jina.ai/https://www.eset.com/blog/en/research/varenyky-spambot-campaigns-france/';
+  const response = await fetch(endpoint, { signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+  if (!response.ok) throw new Error();
+  if (medium) {
+    const feed = await response.json();
+    const post = feed.items?.find((item) => item.guid === 'https://medium.com/p/a1531460396');
+    if (!post?.title || !post.content) throw new Error();
+    return { title: post.title, html: post.content };
+  }
+  const text = await response.text();
+  const title = text.match(/^Title: (Varenyky[^\r\n]+)/m)?.[1];
+  const body = text.split(/^Markdown Content:\s*$/m)[1]?.trim();
+  if (!title || !body || /^Warning: Target URL returned error/m.test(text)) throw new Error();
+  return { title, markdown: body };
+}
+
+// Parse feed markup inertly and copy only article elements and safe attributes.
+function mediumBody(html) {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const body = document.createDocumentFragment();
+  function copy(node, parent) {
+    if (node.nodeType === Node.TEXT_NODE) return parent.append(node.data);
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    const tag = node.localName;
+    if (!/^(p|pre|code|br|strong|em|ul|ol|li|figure|figcaption|img|a|h[2-6]|blockquote)$/.test(tag)) return;
+    const element = document.createElement(tag);
+    if (tag === 'img') {
+      const src = node.getAttribute('src') || '';
+      if (!/^https:\/\/(cdn-images-1|miro)\.medium\.com\//.test(src)) return;
+      element.referrerPolicy = 'no-referrer';
+      element.alt = node.getAttribute('alt') || '';
+      element.src = src;
+    } else if (tag === 'a') {
+      const href = node.getAttribute('href') || '';
+      if (/^https?:\/\//.test(href)) element.href = href;
+    }
+    for (const child of node.childNodes) copy(child, element);
+    parent.append(element);
+  }
+  for (const child of template.content.childNodes) copy(child, body);
+  return body;
+}
 
 let wolfDocs;
 function loadWolfDocs() {
@@ -37,6 +98,7 @@ function waterwolf(initial) {
     base = new URL('./', location.href);
   const visits = [];
   const markdown = markdownit({ html: false });
+  let publicationRequest;
   let index = -1,
     revision = 0;
   menuBar(win, {
@@ -177,10 +239,35 @@ function waterwolf(initial) {
     const target = new URL(href, root);
     go(target.href.startsWith(base.href) ? target.href.slice(base.href.length) : target.href);
   };
-  function external(url) {
-    if (url.hostname === 'wiby.me') query.value = url.searchParams.get('q') || '';
+  async function external(url, token) {
     outside.href = url.href;
     outside.hidden = false;
+    const key = url.origin + url.pathname.replace(/\/$/, '');
+    const reader = wolfReaders.get(key);
+    if (reader) {
+      const article = documentView();
+      article.className = 'wolf-reader';
+      article.textContent = status.textContent = 'Loading ' + reader + '…';
+      publicationRequest = new AbortController();
+      try {
+        const post = await loadPublication(reader, publicationRequest.signal);
+        if (token !== revision) return;
+        const title = document.createElement('h1');
+        title.textContent = post.title;
+        const source = document.createElement('p');
+        source.textContent = reader;
+        article.replaceChildren(title, source);
+        if (post.html) article.append(mediumBody(post.html));
+        else article.insertAdjacentHTML('beforeend', markdown.render(post.markdown));
+        status.textContent = reader + ' · Reader view';
+      } catch {
+        if (token !== revision) return;
+        article.textContent = 'Could not load the article from ' + reader + '. Try Reload or open the original in a new tab.';
+        status.textContent = 'Reader unavailable';
+      }
+      return;
+    }
+    if (url.hostname === 'wiby.me') query.value = url.searchParams.get('q') || '';
     const frame = document.createElement('iframe');
     frame.title = url.hostname;
     frame.sandbox =
@@ -189,7 +276,12 @@ function waterwolf(initial) {
     frame.allow = 'fullscreen; encrypted-media; picture-in-picture';
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     const video = url.hostname === 'www.youtube.com' && url.searchParams.get('v');
-    if (video && /^[\w-]{11}$/.test(video)) {
+    if (key === 'https://arxiv.org/abs/2511.14825') {
+      // arXiv allows framing the full HTML paper, but blocks its abstract page.
+      frame.title = 'Automatic Pipeline Provisioning';
+      frame.src = 'https://arxiv.org/html/2511.14825v1';
+      status.textContent = 'arXiv · Automatic Pipeline Provisioning';
+    } else if (video && /^[\w-]{11}$/.test(video)) {
       const embed = new URL('https://www.youtube.com/embed/' + video);
       if (video === 'XRlSzEn8IM4') {
         embed.searchParams.set('si', 'AH7dvCNef7a8zIpo');
@@ -217,6 +309,8 @@ function waterwolf(initial) {
   }
   async function display() {
     const token = ++revision;
+    publicationRequest?.abort();
+    publicationRequest = undefined;
     const entry = visits[index];
     let url = entry.url;
     back.disabled = index === 0;
@@ -267,8 +361,9 @@ function waterwolf(initial) {
           if (token !== revision) return;
         }
       }
-      external(target);
+      await external(target, token);
     } catch (error) {
+      if (token !== revision) return;
       documentView().textContent = error.message;
       status.textContent = 'Unable to open page';
     }
@@ -284,6 +379,7 @@ function waterwolf(initial) {
   win.cleanup = () => {
     window.removeEventListener('message', openPublication);
     revision++;
+    publicationRequest?.abort();
     page.replaceChildren();
   };
   go(initial);

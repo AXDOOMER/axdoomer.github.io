@@ -79,6 +79,23 @@
   border: 0;
   min-width: 0;
 }
+.wolf-page .wolf-reader {
+  background: linear-gradient(#c0e5f7, white 240px);
+  color: #173857;
+  font-size: 16px;
+  padding-inline: max(20px, (100% - 72ch) / 2);
+}
+.wolf-reader h1,
+.wolf-reader h2 {
+  font-family: Georgia, serif;
+  line-height: 1.2;
+  color: #0b3972;
+}
+.wolf-reader h1 + p {
+  border-bottom: 1px solid #85a7c9;
+  padding-bottom: 14px;
+  font-size: 14px;
+}
 .wolf-page article {
   overflow: auto;
   padding: 14px clamp(16px, 4vw, 44px) 36px;
